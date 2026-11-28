@@ -91,7 +91,7 @@ void atualizarTelaMorse() {
   tela.setTextSize(2);
   tela.setCursor(16, 187);
   tela.setTextColor(TFT_WHITE);
-  tela.print(palavras[]);
+  tela.print(palavras[indicePalavra]);
   tela.setTextColor(TFT_CYAN);
   tela.print(" -> ");
   if (mostrandoResultado) {
