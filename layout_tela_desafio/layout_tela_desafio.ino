@@ -91,7 +91,7 @@ void atualizarTelaMorse() {
   tela.setTextSize(2);
   tela.setCursor(16, 187);
   tela.setTextColor(TFT_WHITE);
-  tela.print(palavras[indicePalavra]);
+  tela.print(palavras[]);
   tela.setTextColor(TFT_CYAN);
   tela.print(" -> ");
   if (mostrandoResultado) {
@@ -132,9 +132,9 @@ void proximaPalavra() {
   mensagemMorse = "";
   codigoAtualMorse = "";
   mostrandoResultado = false;
-  if (indicePalavra > QTD_PALAVRAS)
+  if (indicePalavra >= QTD_PALAVRAS)
     {
-      indicePalavra==0;
+      indicePalavra=0;
     }
   atualizarTelaMorse();
 }
