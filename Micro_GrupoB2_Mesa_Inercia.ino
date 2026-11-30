@@ -14,42 +14,14 @@ int velocidade = 0;
 int tolerancia = 7;
 bool movendo = false;
 unsigned long ultimoEnvio = 0;
-unsigned long instantePasso = 0;   // ultimo passo do pulso do motor
-char linhaRecebida[40];   // linha do Mega do controle
-bool recebeuLinha = false;
 
 void recebeu(const esp_now_recv_info *info, const uint8_t *dados, int tam) {
-  if (tam == sizeof(alvo)) {
-    memcpy(&alvo, dados, sizeof(alvo));
-    movendo = true;
-  } else if (tam < (int)sizeof(linhaRecebida)) {
-    // qualquer outro tamanho e uma linha de texto do Mega do controle
-    memcpy(linhaRecebida, dados, tam);
-    linhaRecebida[tam] = '\0';
-    recebeuLinha = true;
-  }
-}
-
-// repassa as linhas entre o Mega do satelite e o controle
-void trocarLinhasComMega() {
-  // Mega do satelite -> controle (vai com o \n e o \0, nunca tem 4 bytes)
-  if (Serial2.available() > 0) {
-    String texto = Serial2.readStringUntil('\n');
-    texto.trim();
-    texto += "\n";
-    esp_now_send(endereco, (uint8_t *)texto.c_str(), texto.length() + 1);
-  }
-  // controle -> Mega do satelite
-  if (recebeuLinha) {
-    recebeuLinha = false;
-    Serial2.print(linhaRecebida);
-  }
+  memcpy(&alvo, dados, sizeof(alvo));
+  movendo = true;
 }
 
 void setup() {
   Wire.begin();
-  Serial2.begin(9600, SERIAL_8N1, 16, 17);  // RX2 = 16 (TX1 do Mega, com divisor), TX2 = 17 (RX1 do Mega)
-  Serial2.setTimeout(20);
 
   WiFi.mode(WIFI_STA);
   esp_now_init();
@@ -69,7 +41,6 @@ void setup() {
 
 void loop() {
   sensor.update();
-  trocarLinhasComMega();
   int angulo = sensor.getAngleZ();
   angulo = angulo % 360;
   if (angulo < 0) {
@@ -81,15 +52,7 @@ void loop() {
     ultimoEnvio = millis();
   }
 
-  if (velocidade > 0) {
-    // pulso em andamento: desce 1 a cada 15 ms (antes era um while com delay)
-    if (millis() - instantePasso >= 15) {
-      instantePasso = millis();
-      velocidade--;
-      motor.write(velocidade);
-    }
-  }
-  else if (movendo == true) {
+  if (movendo == true) {
     int erro = alvo - angulo;
 
     if (erro < 0){
@@ -101,7 +64,13 @@ void loop() {
     } else {
       velocidade = 40;
       motor.write(velocidade);
-      instantePasso = millis();
+
+      while (velocidade > 0) {
+        velocidade--;
+        motor.write(velocidade);
+        sensor.update();
+      }
+      motor.write(0);
     }
   }
 }
