@@ -1,18 +1,19 @@
 #include <Adafruit_GFX.h>
 #include <MCUFRIEND_kbv.h>
-#include <RotaryEncoder.h>
 #include <math.h>
 #include <GFButton.h>
 
 MCUFRIEND_kbv tela;
-RotaryEncoder encoder(20, 21);
 GFButton botao1(A8);
 GFButton botao2(A9);
 
 int pot_motor = A10;
 int angulo_pot = 0;
 int ultimo_angulo_pot = -1;
-int ultima_pos_encoder = -999;
+int yaw_atual = 0;          // angulo da mesa (MPU6050), vem do ESP
+int yaw_alvo = 0;           // angulo escolhido no encoder do ESP
+int ultimo_yaw_atual = -999;
+int ultimo_yaw_alvo = -999;
 unsigned long instante_anterior = 0;
 int energia_anterior=0;
 int energia_max = 0;
@@ -44,10 +45,6 @@ char caracteresMorse[] = { 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K'
 String tabelaMorse[] = {
   ".-", "-...", "-.-.", "-..", ".", "..-.", "--.", "....", "..", ".---", "-.-", ".-..", "--", "-.", "---", ".--.", "--.-", ".-.", "...", "-", "..-", "...-", ".--", "-..-", "-.--", "--..", "-----", ".----", "..---", "...--", "....-", ".....", "-....", "--...", "---..", "----."
 };
-
-void tickDoEncoder() {
-  encoder.tick();
-}
 
 void mudar_modo() {
   if (modo == false) {
@@ -214,6 +211,8 @@ void setup() {
   Serial.begin(9600);
   Serial1.begin(9600);
   Serial1.setTimeout(20);
+  Serial2.begin(9600);      // ESP do controle (so recebe "G;alvo;atual")
+  Serial2.setTimeout(20);
 
   int ID = tela.readID();
   tela.begin(ID);
@@ -224,11 +223,6 @@ void setup() {
   botao1.setPressHandler(mudar_modo);
   botao2.setPressHandler(desligar_led);
   botao2.setReleaseHandler(ligar_led);
-
-  int origem1 = digitalPinToInterrupt(20);
-  attachInterrupt(origem1, tickDoEncoder, CHANGE);
-  int origem2 = digitalPinToInterrupt(21);
-  attachInterrupt(origem2, tickDoEncoder, CHANGE);
 
   tela.fillRect(0, 0, 320, 30, TFT_NAVY);
   tela.setCursor(20, 7);
@@ -300,7 +294,6 @@ void loop() {
     int val_pot = analogRead(pot_motor);
     angulo_pot = map(val_pot, 0, 1023, 0, 180);
   }
-  int encoder_pos = encoder.getPosition();
   unsigned long instante_atual = millis();
 
   if (instante_atual > instante_anterior + 50) {
@@ -310,67 +303,88 @@ void loop() {
     Serial1.print(";");
     Serial1.println(angulo_pot);
 
-    if (Serial1.available() > 0) {
-      String texto = Serial1.readStringUntil('\n');
-      texto.trim();
-      int posPontoVirgula = texto.indexOf(';');
-      
-      if (posPontoVirgula != -1) {
-        int angulo_recebido = texto.substring(0, posPontoVirgula).toInt();
-        int energia_atual = texto.substring(posPontoVirgula + 1).toInt();
-        
-        if (modo) {
-          angulo_pot = angulo_recebido;
-        }
-
-        int y_grafico = map(constrain(energia_atual, 0, 5000), 0, 5000, 0, 90);
-        tela.drawLine(166 + x, 130 - energia_anterior, 166 + x + 2, 130 - y_grafico, TFT_YELLOW);
-        x += 2;
-        energia_anterior = y_grafico;
-        
-        if (x > 150) {
-          x = 0;
-          tela.fillRect(166, 37, 153, 93, TFT_BLACK);
-        }
-
-        tela.fillRect(265, 138, 55, 8, TFT_BLACK);
-        tela.setCursor(265, 138);
-        tela.setTextColor(TFT_WHITE);
-        tela.setTextSize(1);
-        tela.print(energia_atual);
-        tela.print(" mV");
-
-        if (energia_atual > energia_max) {
-          energia_max = energia_atual;
-          angulo_max = ultimo_angulo_pot;
-          tela.fillRect(256, 148, 70, 8, TFT_BLACK);
-          tela.setCursor(256, 148);
-          tela.setTextColor(TFT_WHITE);
-          tela.setTextSize(1);
-          tela.print(energia_max);
-          tela.print(" mV");
-        }
-      }
-    }
     instante_anterior = instante_atual;
   }
 
-  if (encoder_pos != ultima_pos_encoder) {
-    tela.fillRect(40, 145, 70, 8, TFT_BLACK);
+  if (Serial1.available() > 0) {
+    String texto = Serial1.readStringUntil('\n');
+    texto.trim();
+    int posPontoVirgula = texto.indexOf(';');
+
+    // linha do Mega do satelite (pelo Bluetooth): "angulo;tensao"
+    if (posPontoVirgula != -1) {
+      int angulo_recebido = texto.substring(0, posPontoVirgula).toInt();
+      int energia_atual = texto.substring(posPontoVirgula + 1).toInt();
+      
+      if (modo) {
+        angulo_pot = angulo_recebido;
+      }
+
+      int y_grafico = map(constrain(energia_atual, 0, 5000), 0, 5000, 0, 90);
+      tela.drawLine(166 + x, 130 - energia_anterior, 166 + x + 2, 130 - y_grafico, TFT_YELLOW);
+      x += 2;
+      energia_anterior = y_grafico;
+      
+      if (x > 150) {
+        x = 0;
+        tela.fillRect(166, 37, 153, 93, TFT_BLACK);
+      }
+
+      tela.fillRect(265, 138, 55, 8, TFT_BLACK);
+      tela.setCursor(265, 138);
+      tela.setTextColor(TFT_WHITE);
+      tela.setTextSize(1);
+      tela.print(energia_atual);
+      tela.print(" mV");
+
+      if (energia_atual > energia_max) {
+        energia_max = energia_atual;
+        angulo_max = ultimo_angulo_pot;
+        tela.fillRect(256, 148, 70, 8, TFT_BLACK);
+        tela.setCursor(256, 148);
+        tela.setTextColor(TFT_WHITE);
+        tela.setTextSize(1);
+        tela.print(energia_max);
+        tela.print(" mV");
+      }
+    }
+  }
+
+  // linha do giro, mandada pelo ESP do controle pela Serial2: "G;alvo;atual"
+  if (Serial2.available() > 0) {
+    String texto = Serial2.readStringUntil('\n');
+    texto.trim();
+    if (texto.startsWith("G;")) {
+      int pos2 = texto.indexOf(';', 2);
+      if (pos2 != -1) {
+        yaw_alvo = texto.substring(2, pos2).toInt();
+        yaw_atual = texto.substring(pos2 + 1).toInt();
+      }
+    }
+  }
+
+  if (yaw_atual != ultimo_yaw_atual || yaw_alvo != ultimo_yaw_alvo) {
+    tela.fillRect(40, 145, 115, 8, TFT_BLACK);
     tela.setCursor(40, 145);
     tela.setTextColor(TFT_WHITE);
     tela.setTextSize(1);
-    tela.print(encoder_pos);
-    tela.print(" deg");
-    ultima_pos_encoder = encoder_pos;
+    tela.print(yaw_atual);
+    tela.print(" deg  alvo ");
+    tela.print(yaw_alvo);
+    ultimo_yaw_atual = yaw_atual;
+    ultimo_yaw_alvo = yaw_alvo;
 
     int cx = 45;
     int cy = 83;
     int raio = 25;
-    float rad = (encoder_pos - 90) * PI / 180.0;
+    tela.fillCircle(cx, cy, 27, TFT_WHITE);
+
+    float radAlvo = (yaw_alvo - 90) * PI / 180.0;
+    tela.drawLine(cx, cy, cx + (raio * cos(radAlvo)), cy + (raio * sin(radAlvo)), TFT_GREEN);
+
+    float rad = (yaw_atual - 90) * PI / 180.0;
     int x1 = cx + (raio * cos(rad));
     int y1 = cy + (raio * sin(rad));
-    tela.fillCircle(cx, cy, 27, TFT_WHITE);
     tela.drawLine(cx, cy, x1, y1, TFT_RED);
     tela.drawLine(cx, cy + 1, x1, y1 + 1, TFT_RED);
     tela.drawLine(cx, cy - 1, x1, y1 - 1, TFT_RED);
