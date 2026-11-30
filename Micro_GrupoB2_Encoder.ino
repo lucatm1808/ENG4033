@@ -12,8 +12,6 @@ int anguloEscolhido = 0;
 int anguloBase = 0;
 int ultimoAnguloBase = -1;
 bool recebeuNovo = false;
-char linhaRecebida[40];   // linha do Mega do satelite
-bool recebeuLinha = false;
 
 void apertouBotao(GFButton &b) {
   esp_now_send(endereco, (uint8_t *)&anguloEscolhido, sizeof(anguloEscolhido));
@@ -22,15 +20,8 @@ void apertouBotao(GFButton &b) {
 }
 
 void recebeu(const esp_now_recv_info *info, const uint8_t *dados, int tam) {
-  if (tam == sizeof(anguloBase)) {
-    memcpy(&anguloBase, dados, sizeof(anguloBase));
-    recebeuNovo = true;
-  } else if (tam < (int)sizeof(linhaRecebida)) {
-    // qualquer outro tamanho e uma linha de texto do Mega do satelite
-    memcpy(linhaRecebida, dados, tam);
-    linhaRecebida[tam] = '\0';
-    recebeuLinha = true;
-  }
+  memcpy(&anguloBase, dados, sizeof(anguloBase));
+  recebeuNovo = true;
 }
 
 // manda para o Mega do controle a linha do giro "G;alvo;atual"
@@ -43,8 +34,7 @@ void enviarGiroParaMega() {
 
 void setup() {
   Serial.begin(9600);
-  Serial2.begin(9600, SERIAL_8N1, 16, 17);  // RX2 = 16 (TX1 do Mega, com divisor), TX2 = 17 (RX1 do Mega)
-  Serial2.setTimeout(20);
+  Serial2.begin(9600, SERIAL_8N1, 16, 17);  // TX2 = GPIO17 -> RX2 (17) do Mega do controle
 
   WiFi.mode(WIFI_STA);
   esp_now_init();
@@ -60,21 +50,6 @@ void setup() {
 void loop() {
   encoder.tick();
   botao.process();
-
-  // linha do Mega do controle -> satelite
-  // vai com o \n e o \0, entao nunca tem 4 bytes (o tamanho do int do angulo)
-  if (Serial2.available() > 0) {
-    String texto = Serial2.readStringUntil('\n');
-    texto.trim();
-    texto += "\n";
-    esp_now_send(endereco, (uint8_t *)texto.c_str(), texto.length() + 1);
-  }
-
-  // linha do Mega do satelite -> Mega do controle
-  if (recebeuLinha) {
-    recebeuLinha = false;
-    Serial2.print(linhaRecebida);
-  }
 
   if (recebeuNovo) {
     recebeuNovo = false;
