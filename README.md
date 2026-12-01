@@ -26,8 +26,6 @@ Para isso, o protótipo reproduz, em escala reduzida, três funções presentes 
 2. **Geração de energia:** dois painéis solares laterais são inclinados por servomotores em busca da posição de maior tensão.
 3. **Comunicação por código Morse:** o visitante acende e apaga o laser do satélite, e a estação traduz a mensagem recebida.
 
-Como o público da exposição é variado, a interação foi pensada para ser simples e lúdica. Esse é o motivo do desafio em Morse: a tela propõe palavras ligadas ao espaço para o visitante transmitir, começando por um tutorial com a palavra SOS.
-
 ## 2. Arquitetura do sistema
 
 O projeto usa quatro microcontroladores, dois no satélite e dois na estação de controle, ligados da seguinte forma:
