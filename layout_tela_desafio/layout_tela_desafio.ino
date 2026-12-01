@@ -267,7 +267,7 @@ void setup() {
   tela.print("Manual");
   
   tela.setCursor(10, 145);
-  tela.setTextColor(TFT_CYAN);
+  tela.setTextColor(TFT_RED);
   tela.setTextSize(1);
   tela.print("Yaw: ");
 
@@ -277,12 +277,12 @@ void setup() {
   tela.print("Ang paineis: ");
 
   tela.setCursor(165, 138);
-  tela.setTextColor(TFT_CYAN);
+  tela.setTextColor(TFT_YELLOW);
   tela.setTextSize(1);
   tela.print("Energia captada: ");
 
   tela.setCursor(165, 148);
-  tela.setTextColor(TFT_CYAN);
+  tela.setTextColor(TFT_YELLOW);
   tela.setTextSize(1);
   tela.print("Energia maxima: ");
 
@@ -379,12 +379,15 @@ void loop() {
   }
 
   if (yaw_atual != ultimo_yaw_atual || yaw_alvo != ultimo_yaw_alvo) {
-    tela.fillRect(40, 145, 115, 8, TFT_BLACK);
-    tela.setCursor(40, 145);
+    tela.fillRect(35, 145, 115, 8, TFT_BLACK);
+    tela.setCursor(35, 145);
     tela.setTextColor(TFT_WHITE);
     tela.setTextSize(1);
     tela.print(yaw_atual);
-    tela.print(" deg  alvo ");
+    tela.print(" deg");
+    tela.setTextColor(TFT_GREEN);
+    tela.print("     Alvo:");
+    tela.setTextColor(TFT_WHITE);
     tela.print(yaw_alvo);
     ultimo_yaw_atual = yaw_atual;
     ultimo_yaw_alvo = yaw_alvo;
