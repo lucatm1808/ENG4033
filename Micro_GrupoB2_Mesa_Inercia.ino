@@ -44,7 +44,7 @@ void loop() {
   int angulo = sensor.getAngleZ();
   angulo = angulo % 360;
   if (angulo < 0) {
-    angulo = angulo + 360;  // deixa sempre entre 0 e 359
+    angulo = angulo + 360; 
   }
 
   if (millis() - ultimoEnvio > 300) {
