@@ -329,7 +329,6 @@ void loop() {
     texto.trim();
     int posPontoVirgula = texto.indexOf(';');
 
-    // linha do Mega do satelite (pelo Bluetooth): "angulo;tensao"
     if (posPontoVirgula != -1) {
       int angulo_recebido = texto.substring(0, posPontoVirgula).toInt();
       int energia_atual = texto.substring(posPontoVirgula + 1).toInt();
@@ -397,8 +396,8 @@ void loop() {
     int raio = 25;
     tela.fillCircle(cx, cy, 27, TFT_WHITE);
 
-    float radAlvo = (yaw_alvo - 90) * PI / 180.0;
-    tela.drawLine(cx, cy, cx + (raio * cos(radAlvo)), cy + (raio * sin(radAlvo)), TFT_GREEN);
+    float rad_alvo = (yaw_alvo - 90) * PI / 180.0;
+    tela.drawLine(cx, cy, cx + (raio * cos(rad_alvo)), cy + (raio * sin(rad_alvo)), TFT_GREEN);
 
     float rad = (yaw_atual - 90) * PI / 180.0;
     int x1 = cx + (raio * cos(rad));
