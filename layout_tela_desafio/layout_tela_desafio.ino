@@ -357,7 +357,6 @@ void loop() {
     }
   }
 
-  // linha do giro, mandada pelo ESP do controle pela Serial2: "G;alvo;atual"
   if (Serial2.available() > 0) {
     String texto = Serial2.readStringUntil('\n');
     texto.trim();
@@ -365,6 +364,7 @@ void loop() {
     if (pos2 != -1) {
       yaw_alvo = texto.substring(0, pos2).toInt();
       yaw_atual = texto.substring(pos2 + 1).toInt();
+    }
   }
 
   if (yaw_atual != ultimo_yaw_atual || yaw_alvo != ultimo_yaw_alvo) {
