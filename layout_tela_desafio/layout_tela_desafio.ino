@@ -32,15 +32,14 @@ const unsigned long FILTRO_PISCADA = 90;
 String codigoAtualMorse = "";
 String mensagemMorse = "";
 // Desafio: a pessoa escreve a palavra em Morse com o LED
-String palavras[] = { "PLANETA", "SATELITE", "LUA", "SOL", "ESTRELA", "1969" , "COMETA", "ORBITA", "TERRA" };
-const int QTD_PALAVRAS = 9;
+String palavras[] = { "SOS", "PLANETA", "SATELITE", "LUA", "SOL", "ESTRELA", "1969" , "COMETA", "ORBITA", "TERRA" };
+const int QTD_PALAVRAS = 10;   // a primeira (SOS) e o tutorial
 int indicePalavra = 0;
 String tentativa = "";              // letras que a pessoa ja escreveu
 bool mostrandoResultado = false;
 bool acertou = false;
 unsigned long instanteResultado = 0;
 const unsigned long TEMPO_RESULTADO = 2500;
-const unsigned long TEMPO_CONFERIR = 10000;   // pausa sem luz que encerra a tentativa antes da hora
 char caracteresMorse[] = { 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9' };
 String tabelaMorse[] = {
   ".-", "-...", "-.-.", "-..", ".", "..-.", "--.", "....", "..", ".---", "-.-", ".-..", "--", "-.", "---", ".--.", "--.-", ".-.", "...", "-", "..-", "...-", ".--", "-..-", "-.--", "--..", "-----", ".----", "..---", "...--", "....-", ".....", "-....", "--...", "---..", "----."
@@ -98,6 +97,15 @@ void atualizarTelaMorse() {
   }
   tela.print(tentativa);
 
+  if (indicePalavra == 0) {   // tutorial
+    tela.setTextSize(1);
+    tela.setTextColor(TFT_CYAN);
+    tela.setCursor(200, 187);
+    tela.print("Tutorial");
+    tela.setCursor(200, 197);
+    tela.print("S = ...  O = ---");
+  }
+
   // Linha 2: resultado ou o Morse que ja foi recebido
   tela.setTextSize(1);
   tela.setCursor(16, 208);
@@ -112,7 +120,9 @@ void atualizarTelaMorse() {
   } else {
     tela.setTextColor(TFT_WHITE);
     tela.print("Morse: ");
-    tela.print(mensagemMorse);
+    tela.print(mensagemMorse);      // letras ja fechadas
+    tela.setTextColor(TFT_YELLOW);
+    tela.print(codigoAtualMorse);   // letra que esta sendo escrita agora
   }
 }
 
@@ -124,14 +134,16 @@ void conferirPalavra() {
 }
 
 void proximaPalavra() {
-  indicePalavra = (indicePalavra + 1);
+  if (indicePalavra != 0 || acertou) {   // so avanca se acertar o SOS
+    indicePalavra = (indicePalavra + 1);
+  }
   tentativa = "";
   mensagemMorse = "";
   codigoAtualMorse = "";
   mostrandoResultado = false;
   if (indicePalavra >= QTD_PALAVRAS)
     {
-      indicePalavra=0;
+      indicePalavra=1; 
     }
   atualizarTelaMorse();
 }
@@ -149,13 +161,19 @@ void finalizarLetraMorse() {
   char letra = traduzirMorse(codigoAtualMorse);
 
   tentativa += letra;
-  mensagemMorse += codigoAtualMorse;
+  mensagemMorse += codigoAtualMorse + " ";   // espaco separa as letras na tela
   codigoAtualMorse = "";
 
-  // escreveu a quantidade de letras da palavra: confere
-  if (tentativa.length() >= palavras[indicePalavra].length()) {
+  String alvo = palavras[indicePalavra];
+
+  if (!alvo.startsWith(tentativa)) {
+    // errou uma letra: ja da "Incorreto", nao precisa esperar o resto
+    conferirPalavra();
+  } else if (tentativa == alvo) {
+    // escreveu a palavra inteira certa
     conferirPalavra();
   } else {
+    // ate aqui esta certo, falta letra
     atualizarTelaMorse();
   }
 }
@@ -179,10 +197,13 @@ void atualizarReceptorMorse() {
     if (luzAnterior) {
       // apagou de verdade: a luz terminou na ultima vez em que foi vista
       unsigned long duracao = instanteUltimaLuz - instanteMudancaMorse;
-      if (duracao < 400) {
-        codigoAtualMorse += ".";
-      } else {
-        codigoAtualMorse += "-";
+      if (!mostrandoResultado) {
+        if (duracao < 400) {
+          codigoAtualMorse += ".";
+        } else {
+          codigoAtualMorse += "-";
+        }
+        atualizarTelaMorse();   // mostra o ponto/traco na hora
       }
       instanteMudancaMorse = instanteUltimaLuz;
     } else {
@@ -196,9 +217,6 @@ void atualizarReceptorMorse() {
     if (tempoApagado >= 2000 && codigoAtualMorse.length() > 0) {
       finalizarLetraMorse();
     }
-    if (tempoApagado >= TEMPO_CONFERIR && tentativa.length() > 0 && !mostrandoResultado) {
-      conferirPalavra();
-    }
   }
   if (mostrandoResultado && agora - instanteResultado >= TEMPO_RESULTADO) {
     proximaPalavra();
@@ -210,8 +228,8 @@ void atualizarReceptorMorse() {
 void setup() {
   Serial.begin(9600);
   Serial1.begin(9600);
-  Serial1.setTimeout(20);
-  Serial2.begin(9600);      // ESP do controle (so recebe "G;alvo;atual")
+  Serial1.setTimeout(50);
+  Serial2.begin(9600);      // ESP do controle (recebe "alvo;atual")
   Serial2.setTimeout(20);
 
   int ID = tela.readID();
