@@ -24,7 +24,7 @@ void recebeu(const esp_now_recv_info *info, const uint8_t *dados, int tam) {
   recebeuNovo = true;
 }
 
-// manda para o Mega do controle a linha do giro "G;alvo;atual"
+// manda para o Mega do controle a linha do giro "alvo;atual"
 void enviarGiroParaMega() {
   Serial2.print(anguloEscolhido);
   Serial2.print(";");
