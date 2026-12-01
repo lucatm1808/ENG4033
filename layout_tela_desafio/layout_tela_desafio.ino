@@ -211,6 +211,8 @@ void setup() {
   Serial.begin(9600);
   Serial1.begin(9600);
   Serial1.setTimeout(20);
+  Serial2.begin(9600);      // ESP do controle (so recebe "G;alvo;atual")
+  Serial2.setTimeout(20);
 
   int ID = tela.readID();
   tela.begin(ID);
@@ -309,16 +311,8 @@ void loop() {
     texto.trim();
     int posPontoVirgula = texto.indexOf(';');
 
-    // linha do giro, mandada pelo ESP do controle: "G;alvo;atual"
-    if (texto.startsWith("G;")) {
-      int pos2 = texto.indexOf(';', 2);
-      if (pos2 != -1) {
-        yaw_alvo = texto.substring(2, pos2).toInt();
-        yaw_atual = texto.substring(pos2 + 1).toInt();
-      }
-    }
-    // linha do Mega do satelite: "angulo;tensao"
-    else if (posPontoVirgula != -1) {
+    // linha do Mega do satelite (pelo Bluetooth): "angulo;tensao"
+    if (posPontoVirgula != -1) {
       int angulo_recebido = texto.substring(0, posPontoVirgula).toInt();
       int energia_atual = texto.substring(posPontoVirgula + 1).toInt();
       
@@ -353,6 +347,16 @@ void loop() {
         tela.print(energia_max);
         tela.print(" mV");
       }
+    }
+  }
+
+  if (Serial2.available() > 0) {
+    String texto = Serial2.readStringUntil('\n');
+    texto.trim();
+    int pos2 = texto.indexOf(';');
+    if (pos2 != -1) {
+      yaw_alvo = texto.substring(0, pos2).toInt();
+      yaw_atual = texto.substring(pos2 + 1).toInt();
     }
   }
 
