@@ -127,7 +127,7 @@ A tela mostra:
 ### 4.1 Estação de controle
 
 <p align="center">
-  <img src="diagramas/controle.png" alt="Diagrama esquemático da estação de controle">
+  <img src="imagens/controle.png" alt="Diagrama esquemático da estação de controle">
 </p>
 <p align="center"><em>Figura 2 – Diagrama esquemático da estação de controle.</em></p>
 
@@ -136,7 +136,7 @@ O arquivo-fonte do diagrama, em Fritzing, está em `diagramas/controle.fzz`.
 ### 4.2 Satélite
 
 <p align="center">
-  <img src="diagramas/corpo_satelite.png" alt="Diagrama esquemático do satélite">
+  <img src="imagens/corpo_satelite.png" alt="Diagrama esquemático do satélite">
 </p>
 <p align="center"><em>Figura 3 – Diagrama esquemático do satélite.</em></p>
 
@@ -153,10 +153,10 @@ O arquivo-fonte do diagrama, em Fritzing, está em `diagramas/corpo_satelite.fzz
 │   └── controle_esp32/controle_esp32.ino   encoder, ESP-NOW e Serial2 para o Mega
 ├── diagramas/
 │   ├── controle.fzz                        diagrama da estação (Fritzing)
-│   ├── controle.png
-│   ├── corpo_satelite.fzz                  diagrama do satélite (Fritzing)
-│   └── corpo_satelite.png
+│   └── corpo_satelite.fzz                  diagrama do satélite (Fritzing)
 └── imagens/
+    ├── controle.png                        diagrama da estação
+    ├── corpo_satelite.png                  diagrama do satélite
     ├── logo_puc_rio.png
     └── tela_controle.jpg
 ```
