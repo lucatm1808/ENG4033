@@ -24,8 +24,16 @@ void recebeu(const esp_now_recv_info *info, const uint8_t *dados, int tam) {
   recebeuNovo = true;
 }
 
+// manda para o Mega do controle a linha do giro "G;alvo;atual"
+void enviarGiroParaMega() {
+  Serial2.print(anguloEscolhido);
+  Serial2.print(";");
+  Serial2.println(anguloBase);
+}
+
 void setup() {
   Serial.begin(9600);
+  Serial2.begin(9600, SERIAL_8N1, 16, 17);  // TX2 = GPIO17 -> RX2 (17) do Mega do controle
 
   WiFi.mode(WIFI_STA);
   esp_now_init();
@@ -44,6 +52,7 @@ void loop() {
 
   if (recebeuNovo) {
     recebeuNovo = false;
+    enviarGiroParaMega();
     if (anguloBase != ultimoAnguloBase) {
       ultimoAnguloBase = anguloBase;
       Serial.print("Base em: ");
@@ -66,6 +75,7 @@ void loop() {
 
   if (novoAngulo != anguloEscolhido) {
     anguloEscolhido = novoAngulo;
+    enviarGiroParaMega();
     Serial.print("Escolhendo: ");
     Serial.println(anguloEscolhido);
   }
