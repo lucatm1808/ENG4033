@@ -217,8 +217,8 @@ void atualizarReceptorMorse() {
 void setup() {
   Serial.begin(9600);
   Serial1.begin(9600);
-  Serial1.setTimeout(20);
-  Serial2.begin(9600);      // ESP do controle (so recebe "G;alvo;atual")
+  Serial1.setTimeout(50);
+  Serial2.begin(9600);      // ESP do controle (recebe alvo;atual")
   Serial2.setTimeout(20);
 
   int ID = tela.readID();
