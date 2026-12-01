@@ -43,6 +43,9 @@ void loop() {
   sensor.update();
   int angulo = sensor.getAngleZ();
   angulo = angulo % 360;
+  if (angulo < 0) {
+    angulo = angulo + 360;  // deixa sempre entre 0 e 359
+  }
 
   if (millis() - ultimoEnvio > 300) {
     esp_now_send(endereco, (uint8_t *)&angulo, sizeof(angulo));
@@ -66,7 +69,6 @@ void loop() {
         velocidade--;
         motor.write(velocidade);
         sensor.update();
-        delay(15);
       }
       motor.write(0);
     }
