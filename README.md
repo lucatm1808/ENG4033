@@ -122,58 +122,9 @@ A tela mostra:
 </p>
 <p align="center"><em>Figura 1 – Tela da estação de controle durante o tutorial do desafio Morse.</em></p>
 
-## 4. Protocolos de comunicação
+## 4. Diagramas esquemáticos
 
-| Origem → Destino | Meio | Formato da mensagem | Periodicidade |
-|---|---|---|---|
-| Mega da estação → Mega do satélite | Bluetooth, 9600 bps | `modo;laser;angulo` (ex.: `0;1;90`) | 50 ms |
-| Mega do satélite → Mega da estação | Bluetooth, 9600 bps | `angulo;tensao_mV` (ex.: `92;3150`), com a tensão média das duas placas | 200 ms |
-| ESP32 da estação → ESP32 do satélite | ESP-NOW | ângulo alvo (inteiro, em graus) | ao pressionar o botão do encoder |
-| ESP32 do satélite → ESP32 da estação | ESP-NOW | ângulo medido (0 a 359) | 300 ms |
-| ESP32 da estação → Mega da estação | Serial2, 9600 bps | `alvo;atual` | a cada ângulo recebido e a cada mudança de alvo |
-
-No campo `modo`, 0 indica manual e 1 indica automático. No campo `laser`, 1 indica laser aceso.
-
-Os módulos HC-05 foram configurados previamente por comandos AT, a 38400 bps:
-
-| Módulo | Configuração |
-|---|---|
-| Satélite | escravo (`AT+ROLE=0`), senha `0000` |
-| Estação | mestre (`AT+ROLE=1`), conexão a endereço fixo (`AT+CMODE=0`, `AT+BIND=` endereço do módulo do satélite), senha `0000`, comunicação a 9600 bps (`AT+UART=9600,0,0`) |
-
-## 5. Hardware e ligações
-
-### 5.1 Satélite
-
-| Placa | Componente | Pino |
-|---|---|---|
-| Arduino Mega | Servomotor do painel esquerdo | 9 |
-| Arduino Mega | Servomotor do painel direito | 10 |
-| Arduino Mega | Placa solar esquerda (+) | A0 |
-| Arduino Mega | Placa solar direita (+) | A1 |
-| Arduino Mega | Placas solares (−) | GND |
-| Arduino Mega | Laser | 13 |
-| Arduino Mega | HC-05 | TX1 (18) → RXD, RX1 (19) ← TXD |
-| ESP32 | ESC do motor brushless | GPIO 18 |
-| ESP32 | MPU6050 (I2C) | SDA: GPIO 21, SCL: GPIO 22 |
-
-### 5.2 Estação de controle
-
-| Placa | Componente | Pino |
-|---|---|---|
-| Arduino Mega | Shield TFT MCUFRIEND (320×240) | encaixado sobre a placa |
-| Arduino Mega | Botão de modo | A8 |
-| Arduino Mega | Botão do laser | A9 |
-| Arduino Mega | Potenciômetro dos painéis | A10 |
-| Arduino Mega | Sensor de luz (LDR) | 22 |
-| Arduino Mega | HC-05 | TX1 (18) → RXD, RX1 (19) ← TXD |
-| Arduino Mega | ESP32 da estação | RX2 (17) ← GPIO 17 do ESP32 |
-| ESP32 | Encoder rotativo (CLK, DT) | GPIO 18, GPIO 19 |
-| ESP32 | Botão do encoder | GPIO 21 |
-
-## 6. Diagramas esquemáticos
-
-### 6.1 Estação de controle
+### 4.1 Estação de controle
 
 <p align="center">
   <img src="diagramas/controle.png" alt="Diagrama esquemático da estação de controle">
@@ -182,7 +133,7 @@ Os módulos HC-05 foram configurados previamente por comandos AT, a 38400 bps:
 
 O arquivo-fonte do diagrama, em Fritzing, está em `diagramas/controle.fzz`.
 
-### 6.2 Satélite
+### 4.2 Satélite
 
 <p align="center">
   <img src="diagramas/corpo_satelite.png" alt="Diagrama esquemático do satélite">
@@ -191,7 +142,7 @@ O arquivo-fonte do diagrama, em Fritzing, está em `diagramas/controle.fzz`.
 
 O arquivo-fonte do diagrama, em Fritzing, está em `diagramas/corpo_satelite.fzz`.
 
-## 7. Organização do repositório
+## 5. Organização do repositório
 
 ```
 ├── satelite/
@@ -210,26 +161,24 @@ O arquivo-fonte do diagrama, em Fritzing, está em `diagramas/corpo_satelite.fzz
     └── tela_controle.jpg
 ```
 
-## 8. Compilação e carregamento
+## 6. Ambiente de desenvolvimento
 
-1. Instale a [Arduino IDE](https://www.arduino.cc/en/software). No Gerenciador de Placas, instale o pacote **esp32** da Espressif, versão 3.x.
-2. Instale as bibliotecas de cada programa pelo Gerenciador de Bibliotecas:
+Os programas foram desenvolvidos na Arduino IDE. Os dois ESP32 usam o pacote esp32 da Espressif, versão 3.x, que traz as funções de ESP-NOW usadas no código. Cada programa fica em uma pasta com o mesmo nome do seu arquivo `.ino` e é carregado na placa indicada abaixo:
 
-| Programa | Placa selecionada na IDE | Bibliotecas |
+| Programa | Placa | Bibliotecas |
 |---|---|---|
 | `satelite_mega` | Arduino Mega 2560 | Servo |
 | `satelite_esp32` | ESP32 Dev Module | ESP32Servo, MPU6050_light |
 | `controle_mega` | Arduino Mega 2560 | Adafruit GFX, MCUFRIEND_kbv, GFButton |
 | `controle_esp32` | ESP32 Dev Module | RotaryEncoder, GFButton |
 
-3. Abra cada arquivo `.ino` a partir da sua pasta e carregue-o na placa correspondente.
-4. Ligue o satélite em repouso. Nos primeiros segundos, o ESP32 calibra o MPU6050, e qualquer movimento nesse intervalo compromete a medida de ângulo.
+O ESP32 do satélite calibra o MPU6050 nos primeiros segundos depois de ligado, então o satélite precisa estar parado nesse intervalo para que a medida de ângulo fique correta.
 
-## 9. Equipe
+## 7. Equipe
 
 | Integrante | Responsabilidade |
 |---|---|
 | Lucas | Movimento do satélite: roda de reação, MPU6050 e encoder |
-| Gabriel | Código Morse: laser, sensor de luz e tradução; diagrama da estação |
+| Gabriel | Código Morse: laser, sensor de luz e tradução; diagramas da estação e do satélite |
 | Luca | Painéis solares: servomotores, leitura das placas solares e varredura automática |
 | Rafael | Estação de controle: tela, botões e potenciômetro |
