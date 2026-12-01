@@ -379,14 +379,14 @@ void loop() {
   }
 
   if (yaw_atual != ultimo_yaw_atual || yaw_alvo != ultimo_yaw_alvo) {
-    tela.fillRect(35, 145, 120, 8, TFT_BLACK);
-    tela.setCursor(35, 145);
+    tela.fillRect(33, 145, 120, 8, TFT_BLACK);
+    tela.setCursor(33, 145);
     tela.setTextColor(TFT_WHITE);
     tela.setTextSize(1);
     tela.print(yaw_atual);
     tela.print(" deg");
     tela.setTextColor(TFT_GREEN);
-    tela.print("     Alvo:");
+    tela.print("   Alvo:");
     tela.setTextColor(TFT_WHITE);
     tela.print(yaw_alvo);
     ultimo_yaw_atual = yaw_atual;
