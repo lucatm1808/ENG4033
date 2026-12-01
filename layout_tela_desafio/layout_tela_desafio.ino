@@ -379,7 +379,7 @@ void loop() {
   }
 
   if (yaw_atual != ultimo_yaw_atual || yaw_alvo != ultimo_yaw_alvo) {
-    tela.fillRect(35, 145, 115, 8, TFT_BLACK);
+    tela.fillRect(35, 145, 120, 8, TFT_BLACK);
     tela.setCursor(35, 145);
     tela.setTextColor(TFT_WHITE);
     tela.setTextSize(1);
