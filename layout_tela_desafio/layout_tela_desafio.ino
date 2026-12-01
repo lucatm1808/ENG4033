@@ -32,8 +32,8 @@ const unsigned long FILTRO_PISCADA = 90;
 String codigoAtualMorse = "";
 String mensagemMorse = "";
 // Desafio: a pessoa escreve a palavra em Morse com o LED
-String palavras[] = { "PLANETA", "SATELITE", "LUA", "SOL", "ESTRELA", "1969" , "COMETA", "ORBITA", "TERRA" };
-const int QTD_PALAVRAS = 9;
+String palavras[] = { "SOS", "PLANETA", "SATELITE", "LUA", "SOL", "ESTRELA", "1969" , "COMETA", "ORBITA", "TERRA" };
+const int QTD_PALAVRAS = 10;   // a primeira (SOS) e o tutorial
 int indicePalavra = 0;
 String tentativa = "";              // letras que a pessoa ja escreveu
 bool mostrandoResultado = false;
@@ -97,6 +97,15 @@ void atualizarTelaMorse() {
   }
   tela.print(tentativa);
 
+  if (indicePalavra == 0) {   // tutorial
+    tela.setTextSize(1);
+    tela.setTextColor(TFT_CYAN);
+    tela.setCursor(200, 187);
+    tela.print("Tutorial");
+    tela.setCursor(200, 197);
+    tela.print("S = ...  O = ---");
+  }
+
   // Linha 2: resultado ou o Morse que ja foi recebido
   tela.setTextSize(1);
   tela.setCursor(16, 208);
@@ -125,14 +134,16 @@ void conferirPalavra() {
 }
 
 void proximaPalavra() {
-  indicePalavra = (indicePalavra + 1);
+  if (indicePalavra != 0 || acertou) {   // so avanca se acertar o SOS
+    indicePalavra = (indicePalavra + 1);
+  }
   tentativa = "";
   mensagemMorse = "";
   codigoAtualMorse = "";
   mostrandoResultado = false;
   if (indicePalavra >= QTD_PALAVRAS)
     {
-      indicePalavra=0;
+      indicePalavra=1; 
     }
   atualizarTelaMorse();
 }
@@ -218,7 +229,7 @@ void setup() {
   Serial.begin(9600);
   Serial1.begin(9600);
   Serial1.setTimeout(50);
-  Serial2.begin(9600);      // ESP do controle (recebe alvo;atual")
+  Serial2.begin(9600);      // ESP do controle (recebe "alvo;atual")
   Serial2.setTimeout(20);
 
   int ID = tela.readID();
@@ -256,7 +267,7 @@ void setup() {
   tela.print("Manual");
   
   tela.setCursor(10, 145);
-  tela.setTextColor(TFT_CYAN);
+  tela.setTextColor(TFT_RED);
   tela.setTextSize(1);
   tela.print("Yaw: ");
 
@@ -266,12 +277,12 @@ void setup() {
   tela.print("Ang paineis: ");
 
   tela.setCursor(165, 138);
-  tela.setTextColor(TFT_CYAN);
+  tela.setTextColor(TFT_YELLOW);
   tela.setTextSize(1);
   tela.print("Energia captada: ");
 
   tela.setCursor(165, 148);
-  tela.setTextColor(TFT_CYAN);
+  tela.setTextColor(TFT_YELLOW);
   tela.setTextSize(1);
   tela.print("Energia maxima: ");
 
@@ -368,12 +379,15 @@ void loop() {
   }
 
   if (yaw_atual != ultimo_yaw_atual || yaw_alvo != ultimo_yaw_alvo) {
-    tela.fillRect(40, 145, 115, 8, TFT_BLACK);
-    tela.setCursor(40, 145);
+    tela.fillRect(35, 145, 120, 8, TFT_BLACK);
+    tela.setCursor(35, 145);
     tela.setTextColor(TFT_WHITE);
     tela.setTextSize(1);
     tela.print(yaw_atual);
-    tela.print(" deg  alvo ");
+    tela.print(" deg");
+    tela.setTextColor(TFT_GREEN);
+    tela.print("     Alvo:");
+    tela.setTextColor(TFT_WHITE);
     tela.print(yaw_alvo);
     ultimo_yaw_atual = yaw_atual;
     ultimo_yaw_alvo = yaw_alvo;
