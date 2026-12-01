@@ -18,22 +18,24 @@ Período 2026.2, turma B. Professor: Jan K. S. Monitor: Antônio.
 
 ## 1. Introdução
 
-O Mega Satélite Jantônio é um protótipo educacional que reproduz, em escala reduzida, três funções presentes em satélites reais:
+O Mega Satélite Jantônio é um projeto acadêmico desenvolvido para ser exibido no Planetário da Gávea, em uma exposição interativa. A proposta é aproximar o público do funcionamento de um satélite de verdade: em vez de apenas observar o modelo, o visitante o comanda por uma estação de controle e vê na tela a resposta do satélite.
 
-1. **Controle de atitude:** o satélite gira em torno do próprio eixo até um ângulo escolhido, usando uma roda de reação.
-2. **Geração de energia:** dois painéis solares laterais são inclinados por servomotores em busca da orientação de maior tensão.
-3. **Comunicação óptica:** um laser transmite mensagens em código Morse para a estação em solo.
+Para isso, o protótipo reproduz, em escala reduzida, três funções presentes em satélites reais:
 
-O sistema é operado por uma **estação de controle em solo**. Ela envia comandos ao satélite e exibe em uma tela TFT, em tempo real, os dados de telemetria recebidos.
+1. **Movimento:** o satélite gira em torno do próprio eixo até um ângulo escolhido pelo visitante, usando uma roda de reação.
+2. **Geração de energia:** dois painéis solares laterais são inclinados por servomotores em busca da posição de maior tensão.
+3. **Comunicação por código Morse:** o visitante acende e apaga o laser do satélite, e a estação traduz a mensagem recebida.
+
+Como o público da exposição é variado, a interação foi pensada para ser simples e lúdica. Esse é o motivo do desafio em Morse: a tela propõe palavras ligadas ao espaço para o visitante transmitir, começando por um tutorial com a palavra SOS.
 
 ## 2. Arquitetura do sistema
 
-O projeto usa quatro microcontroladores, dois no satélite e dois na estação de controle. Eles se comunicam por três enlaces:
+O projeto usa quatro microcontroladores, dois no satélite e dois na estação de controle, ligados da seguinte forma:
 
 ```mermaid
 flowchart LR
   subgraph CONTROLE["Estação de controle"]
-    CM["Arduino Mega<br/>tela TFT, botões,<br/>potenciômetro, receptor óptico"]
+    CM["Arduino Mega<br/>tela TFT, botões,<br/>potenciômetro, receptor de luz"]
     CE["ESP32<br/>encoder rotativo"]
   end
   subgraph SATELITE["Satélite"]
@@ -41,15 +43,15 @@ flowchart LR
     SE["ESP32<br/>MPU6050 e roda de reação"]
   end
   CM <-->|"Bluetooth (HC-05)"| SM
-  CE -->|"UART (Serial2)"| CM
+  CE -->|"Serial2"| CM
   CE <-->|"ESP-NOW"| SE
-  SM -.->|"enlace óptico (Morse)"| CM
+  SM -.->|"luz do laser (Morse)"| CM
 ```
 
-- **Bluetooth (HC-05):** liga os dois Arduinos Mega. Por ele passam os comandos dos painéis e do laser, e a telemetria de ângulo e tensão.
+- **Bluetooth (HC-05):** liga os dois Arduinos Mega. A estação envia o modo dos painéis, o ângulo escolhido e o estado do laser. O satélite responde com o ângulo dos painéis e a tensão medida.
 - **ESP-NOW:** liga os dois ESP32. É o protocolo sem fio da Espressif, que dispensa roteador. Por ele passam o ângulo alvo e o ângulo medido do satélite.
-- **UART:** o ESP32 da estação repassa ao Mega da estação os ângulos de atitude, para exibição na tela.
-- **Enlace óptico:** o laser do satélite atinge um sensor de luz (LDR) na estação, que decodifica a mensagem em Morse.
+- **Serial2:** o ESP32 da estação repassa ao Mega da estação o ângulo alvo e o ângulo do satélite, para exibição na tela.
+- **Laser:** o laser do satélite aponta para um sensor de luz (LDR) na estação, que lê os pulsos e traduz a mensagem em Morse.
 
 ## 3. Subsistemas
 
@@ -64,58 +66,63 @@ O subsistema tem dois modos de operação, alternados por um botão da estação
 - **Manual:** o ângulo dos painéis (0° a 180°) é definido pelo potenciômetro da estação.
 - **Automático:** o satélite faz uma varredura completa de 0° a 180°. Durante a varredura, registra a maior tensão medida e o ângulo correspondente, e ao final retorna a esse ângulo.
 
-A cada 200 ms o satélite envia à estação o ângulo atual e a tensão medida. A estação exibe esses valores, o gráfico da energia ao longo do tempo e a energia máxima registrada.
+A cada 200 ms o satélite envia à estação o ângulo dos painéis e a tensão medida. A estação mostra a tensão atual, o gráfico da energia ao longo do tempo e a maior tensão já recebida.
 
-### 3.2 Controle de atitude por roda de reação
+### 3.2 Movimento do satélite por roda de reação
 
 O satélite gira pelo princípio da conservação do momento angular. Quando o motor brushless acelera a roda de reação em um sentido, o corpo do satélite gira no sentido oposto.
 
-O ângulo de guinada (*yaw*) é medido pelo giroscópio do MPU6050 e normalizado para o intervalo de 0° a 359°. O ângulo alvo é escolhido no encoder da estação, em passos de 10°, e enviado quando o botão do encoder é pressionado.
+O ângulo de giro (*yaw*) é medido pelo giroscópio do MPU6050 e convertido para o intervalo de 0° a 359°. O ângulo alvo é escolhido no encoder da estação, de 0° a 360° em passos de 10°, e enviado quando o botão do encoder é pressionado.
 
-O controle é do tipo liga-desliga com zona morta de ±7°:
+O controle é do tipo liga-desliga com tolerância de ±7°:
 
-- Enquanto o erro estiver fora dessa faixa, o ESP32 aplica pulsos ao motor por meio do ESC.
-- Cada pulso acelera a roda e depois reduz a velocidade gradualmente até zero.
-- Quando o erro entra na faixa de ±7°, o movimento é encerrado.
+- Enquanto a diferença entre o alvo e o ângulo medido estiver fora dessa faixa, o ESP32 aplica pulsos ao motor por meio do ESC.
+- Cada pulso acelera a roda e depois reduz a velocidade até zero.
+- Quando a diferença entra na faixa de ±7°, o movimento é encerrado.
 
-A cada 300 ms o satélite transmite o ângulo medido. A estação desenha esse ângulo em uma bússola, em vermelho, junto com o alvo, em verde.
+A cada 300 ms o satélite envia o ângulo medido. A estação desenha esse ângulo em um mostrador circular, em vermelho, junto com o alvo, em verde.
 
-### 3.3 Comunicação óptica em código Morse
+### 3.3 Comunicação por código Morse
 
-Enquanto o botão do laser da estação está pressionado, o Mega do satélite mantém o laser KY-008 aceso. O feixe atinge o LDR da estação, que é lido a cada 10 ms.
+Enquanto o botão do laser da estação está pressionado, o Mega do satélite mantém o laser aceso. A luz atinge o LDR da estação, que é lido a cada 10 ms.
 
-A decodificação classifica cada pulso de luz pela sua duração:
+Cada pulso de luz é classificado pela sua duração:
 
 | Evento | Critério |
 |---|---|
-| Ponto | pulso com menos de 400 ms |
-| Traço | pulso com 400 ms ou mais |
-| Fim de caractere | 2 s sem luz |
-| Filtro de ruído | interrupções menores que 90 ms são ignoradas |
+| Ponto | luz por menos de 400 ms |
+| Traço | luz por 400 ms ou mais |
+| Fim da letra | 2 s sem luz |
+| Filtro de ruído | apagões menores que 90 ms são ignorados |
 
-O código montado é comparado com a tabela Morse internacional (letras A–Z e algarismos 0–9).
+O código formado é comparado com a tabela Morse internacional (letras A–Z e algarismos 0–9).
 
-A estação propõe um **desafio**: exibe uma palavra que o usuário deve transmitir em Morse e indica se a transmissão foi correta ou incorreta. A sequência começa com a palavra SOS, que funciona como tutorial. Em seguida vêm PLANETA, SATELITE, LUA, SOL, ESTRELA, 1969, COMETA, ORBITA e TERRA.
+No **desafio**, a tela mostra uma palavra para o visitante transmitir e, letra a letra, o que já foi recebido. Ao errar uma letra, a tela indica "Incorreto" na hora. Ao completar a palavra, indica "Correto!". Depois de 2,5 s aparece a palavra seguinte. A sequência começa pelo tutorial com SOS, que só avança quando é acertado, e depois segue com PLANETA, SATELITE, LUA, SOL, ESTRELA, 1969, COMETA, ORBITA e TERRA, voltando para PLANETA ao final.
 
-### 3.4 Estação de controle em solo
+### 3.4 Estação de controle
 
-A estação reúne a interface com o usuário:
+A estação reúne os comandos do visitante:
 
 - tela TFT de 320×240;
-- botão de modo (manual ou automático);
+- botão de modo dos painéis (manual ou automático);
 - botão do laser;
 - potenciômetro de ângulo dos painéis;
-- encoder rotativo de ângulo alvo;
-- receptor óptico.
+- encoder rotativo de ângulo alvo, com botão de envio;
+- sensor de luz (LDR) que recebe o Morse.
 
 A tela mostra:
 
-- modo de operação;
-- ângulo de guinada atual e alvo;
-- ângulo dos painéis;
-- tensão atual e tensão máxima;
-- gráfico de energia;
-- palavra do desafio Morse e sequência recebida.
+- mostrador circular com o ângulo do satélite (vermelho) e o alvo (verde);
+- indicador de inclinação dos painéis;
+- gráfico da energia captada;
+- modo de operação, ângulo do satélite, alvo e ângulo dos painéis;
+- energia captada e energia máxima, em mV;
+- palavra do desafio, letras recebidas e código Morse em andamento.
+
+<p align="center">
+  <img src="imagens/tela_controle.jpg" alt="Tela da estação de controle" width="600">
+</p>
+<p align="center"><em>Figura 1 – Tela da estação de controle durante o tutorial do desafio Morse.</em></p>
 
 ## 4. Protocolos de comunicação
 
@@ -125,7 +132,7 @@ A tela mostra:
 | Mega do satélite → Mega da estação | Bluetooth, 9600 bps | `angulo;tensao_mV` (ex.: `92;3150`) | 200 ms |
 | ESP32 da estação → ESP32 do satélite | ESP-NOW | ângulo alvo (inteiro, em graus) | ao pressionar o botão do encoder |
 | ESP32 do satélite → ESP32 da estação | ESP-NOW | ângulo medido (0 a 359) | 300 ms |
-| ESP32 da estação → Mega da estação | UART, 9600 bps | `alvo;atual` | a cada ângulo recebido e a cada mudança de alvo |
+| ESP32 da estação → Mega da estação | Serial2, 9600 bps | `alvo;atual` | a cada ângulo recebido e a cada mudança de alvo |
 
 No campo `modo`, 0 indica manual e 1 indica automático. No campo `laser`, 1 indica laser aceso.
 
@@ -145,7 +152,7 @@ Os módulos HC-05 foram configurados previamente por comandos AT, a 38400 bps:
 | Arduino Mega | Servomotor do painel esquerdo | 9 |
 | Arduino Mega | Servomotor do painel direito | 10 |
 | Arduino Mega | Placa solar | A0 |
-| Arduino Mega | Laser KY-008 | 13 |
+| Arduino Mega | Laser | 13 |
 | Arduino Mega | HC-05 | TX1 (18) → RXD, RX1 (19) ← TXD |
 | ESP32 | ESC do motor brushless | GPIO 18 |
 | ESP32 | MPU6050 (I2C) | SDA: GPIO 21, SCL: GPIO 22 |
@@ -158,7 +165,7 @@ Os módulos HC-05 foram configurados previamente por comandos AT, a 38400 bps:
 | Arduino Mega | Botão de modo | A8 |
 | Arduino Mega | Botão do laser | A9 |
 | Arduino Mega | Potenciômetro dos painéis | A10 |
-| Arduino Mega | Receptor óptico (LDR) | 22 |
+| Arduino Mega | Sensor de luz (LDR) | 22 |
 | Arduino Mega | HC-05 | TX1 (18) → RXD, RX1 (19) ← TXD |
 | Arduino Mega | ESP32 da estação | RX2 (17) ← GPIO 17 do ESP32 |
 | ESP32 | Encoder rotativo (CLK, DT) | GPIO 18, GPIO 19 |
@@ -176,27 +183,24 @@ O arquivo-fonte do diagrama, em Fritzing, está em `diagramas/controle.fzz`.
 
 *Espaço reservado para o diagrama esquemático do satélite (`diagramas/satelite.png`).*
 
-## 7. Interface da estação de controle
-
-*Espaço reservado para a fotografia da tela da estação de controle.*
-
-## 8. Organização do repositório
+## 7. Organização do repositório
 
 ```
 ├── satelite/
 │   ├── satelite_mega/satelite_mega.ino     painéis solares, laser e Bluetooth
 │   └── satelite_esp32/satelite_esp32.ino   roda de reação, MPU6050 e ESP-NOW
 ├── controle/
-│   ├── controle_mega/controle_mega.ino     interface, receptor Morse e Bluetooth
-│   └── controle_esp32/controle_esp32.ino   encoder, ESP-NOW e UART para o Mega
+│   ├── controle_mega/controle_mega.ino     tela, botões, receptor Morse e Bluetooth
+│   └── controle_esp32/controle_esp32.ino   encoder, ESP-NOW e Serial2 para o Mega
 ├── diagramas/
 │   ├── controle.fzz                        diagrama da estação (Fritzing)
 │   └── controle.png
 └── imagens/
-    └── logo_puc_rio.png
+    ├── logo_puc_rio.png
+    └── tela_controle.jpg
 ```
 
-## 9. Compilação e carregamento
+## 8. Compilação e carregamento
 
 1. Instale a [Arduino IDE](https://www.arduino.cc/en/software). No Gerenciador de Placas, instale o pacote **esp32** da Espressif, versão 3.x.
 2. Instale as bibliotecas de cada programa pelo Gerenciador de Bibliotecas:
@@ -211,11 +215,11 @@ O arquivo-fonte do diagrama, em Fritzing, está em `diagramas/controle.fzz`.
 3. Abra cada arquivo `.ino` a partir da sua pasta e carregue-o na placa correspondente.
 4. Ligue o satélite em repouso. Nos primeiros segundos, o ESP32 calibra o MPU6050, e qualquer movimento nesse intervalo compromete a medida de ângulo.
 
-## 10. Equipe
+## 9. Equipe
 
 | Integrante | Responsabilidade |
 |---|---|
-| Lucas | Controle de atitude: roda de reação, MPU6050 e ESP32 do satélite |
-| Gabriel | Comunicação óptica: laser, receptor e decodificação Morse |
-| Luca | Geração de energia: painéis solares, servomotores e varredura automática |
-| Rafael | Estação de controle: interface na tela TFT, botões, potenciômetro e encoder |
+| Lucas | Movimento do satélite: roda de reação, MPU6050 e encoder |
+| Gabriel | Código Morse: laser, sensor de luz e tradução; diagrama da estação |
+| Luca | Painéis solares: servomotores, leitura da placa solar e varredura automática |
+| Rafael | Estação de controle: tela, botões e potenciômetro |
