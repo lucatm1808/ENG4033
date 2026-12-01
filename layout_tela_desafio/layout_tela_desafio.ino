@@ -361,13 +361,10 @@ void loop() {
   if (Serial2.available() > 0) {
     String texto = Serial2.readStringUntil('\n');
     texto.trim();
-    if (texto.startsWith("G;")) {
-      int pos2 = texto.indexOf(';', 2);
-      if (pos2 != -1) {
-        yaw_alvo = texto.substring(2, pos2).toInt();
-        yaw_atual = texto.substring(pos2 + 1).toInt();
-      }
-    }
+    int pos2 = texto.indexOf(';');
+    if (pos2 != -1) {
+      yaw_alvo = texto.substring(0, pos2).toInt();
+      yaw_atual = texto.substring(pos2 + 1).toInt();
   }
 
   if (yaw_atual != ultimo_yaw_atual || yaw_alvo != ultimo_yaw_alvo) {
