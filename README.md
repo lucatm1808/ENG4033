@@ -184,7 +184,12 @@ O arquivo-fonte do diagrama, em Fritzing, está em `diagramas/controle.fzz`.
 
 ### 6.2 Satélite
 
-*Espaço reservado para o diagrama esquemático do satélite (`diagramas/satelite.png`), com a legenda: Figura 3 – Diagrama esquemático do satélite.*
+<p align="center">
+  <img src="diagramas/corpo_satelite.png" alt="Diagrama esquemático do satélite">
+</p>
+<p align="center"><em>Figura 3 – Diagrama esquemático do satélite.</em></p>
+
+O arquivo-fonte do diagrama, em Fritzing, está em `diagramas/corpo_satelite.fzz`.
 
 ## 7. Organização do repositório
 
@@ -197,7 +202,9 @@ O arquivo-fonte do diagrama, em Fritzing, está em `diagramas/controle.fzz`.
 │   └── controle_esp32/controle_esp32.ino   encoder, ESP-NOW e Serial2 para o Mega
 ├── diagramas/
 │   ├── controle.fzz                        diagrama da estação (Fritzing)
-│   └── controle.png
+│   ├── controle.png
+│   ├── corpo_satelite.fzz                  diagrama do satélite (Fritzing)
+│   └── corpo_satelite.png
 └── imagens/
     ├── logo_puc_rio.png
     └── tela_controle.jpg
