@@ -40,7 +40,6 @@ bool mostrandoResultado = false;
 bool acertou = false;
 unsigned long instanteResultado = 0;
 const unsigned long TEMPO_RESULTADO = 2500;
-const unsigned long TEMPO_CONFERIR = 10000;   // pausa sem luz que encerra a tentativa antes da hora
 char caracteresMorse[] = { 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9' };
 String tabelaMorse[] = {
   ".-", "-...", "-.-.", "-..", ".", "..-.", "--.", "....", "..", ".---", "-.-", ".-..", "--", "-.", "---", ".--.", "--.-", ".-.", "...", "-", "..-", "...-", ".--", "-..-", "-.--", "--..", "-----", ".----", "..---", "...--", "....-", ".....", "-....", "--...", "---..", "----."
@@ -112,7 +111,9 @@ void atualizarTelaMorse() {
   } else {
     tela.setTextColor(TFT_WHITE);
     tela.print("Morse: ");
-    tela.print(mensagemMorse);
+    tela.print(mensagemMorse);      // letras ja fechadas
+    tela.setTextColor(TFT_YELLOW);
+    tela.print(codigoAtualMorse);   // letra que esta sendo escrita agora
   }
 }
 
@@ -149,13 +150,19 @@ void finalizarLetraMorse() {
   char letra = traduzirMorse(codigoAtualMorse);
 
   tentativa += letra;
-  mensagemMorse += codigoAtualMorse;
+  mensagemMorse += codigoAtualMorse + " ";   // espaco separa as letras na tela
   codigoAtualMorse = "";
 
-  // escreveu a quantidade de letras da palavra: confere
-  if (tentativa.length() >= palavras[indicePalavra].length()) {
+  String alvo = palavras[indicePalavra];
+
+  if (!alvo.startsWith(tentativa)) {
+    // errou uma letra: ja da "Incorreto", nao precisa esperar o resto
+    conferirPalavra();
+  } else if (tentativa == alvo) {
+    // escreveu a palavra inteira certa
     conferirPalavra();
   } else {
+    // ate aqui esta certo, falta letra
     atualizarTelaMorse();
   }
 }
@@ -179,10 +186,13 @@ void atualizarReceptorMorse() {
     if (luzAnterior) {
       // apagou de verdade: a luz terminou na ultima vez em que foi vista
       unsigned long duracao = instanteUltimaLuz - instanteMudancaMorse;
-      if (duracao < 400) {
-        codigoAtualMorse += ".";
-      } else {
-        codigoAtualMorse += "-";
+      if (!mostrandoResultado) {
+        if (duracao < 400) {
+          codigoAtualMorse += ".";
+        } else {
+          codigoAtualMorse += "-";
+        }
+        atualizarTelaMorse();   // mostra o ponto/traco na hora
       }
       instanteMudancaMorse = instanteUltimaLuz;
     } else {
@@ -195,9 +205,6 @@ void atualizarReceptorMorse() {
     unsigned long tempoApagado = agora - instanteMudancaMorse;
     if (tempoApagado >= 2000 && codigoAtualMorse.length() > 0) {
       finalizarLetraMorse();
-    }
-    if (tempoApagado >= TEMPO_CONFERIR && tentativa.length() > 0 && !mostrandoResultado) {
-      conferirPalavra();
     }
   }
   if (mostrandoResultado && agora - instanteResultado >= TEMPO_RESULTADO) {
