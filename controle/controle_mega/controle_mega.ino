@@ -10,8 +10,8 @@ GFButton botao2(A9);
 int pot_motor = A10;
 int angulo_pot = 0;
 int ultimo_angulo_pot = -1;
-int yaw_atual = 0;          // angulo da mesa (MPU6050), vem do ESP
-int yaw_alvo = 0;           // angulo escolhido no encoder do ESP
+int yaw_atual = 0;         
+int yaw_alvo = 0;         
 int ultimo_yaw_atual = -999;
 int ultimo_yaw_alvo = -999;
 unsigned long instante_anterior = 0;
@@ -31,9 +31,9 @@ unsigned long instanteUltimaLuz = 0;
 const unsigned long FILTRO_PISCADA = 90;
 String codigoAtualMorse = "";
 String mensagemMorse = "";
-// Desafio: a pessoa escreve a palavra em Morse com o LED
+// Desafio: escreve a palavra em Morse com o LED
 String palavras[] = { "SOS", "PLANETA", "SATELITE", "LUA", "SOL", "ESTRELA", "1969" , "COMETA", "ORBITA", "TERRA" };
-const int QTD_PALAVRAS = 10;   // a primeira (SOS) e o tutorial
+const int QTD_PALAVRAS = 10;  
 int indicePalavra = 0;
 String tentativa = "";              // letras que a pessoa ja escreveu
 bool mostrandoResultado = false;
