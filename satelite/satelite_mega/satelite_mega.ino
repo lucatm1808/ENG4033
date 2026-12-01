@@ -14,7 +14,8 @@ int anguloAlvo = 90;
 //1 = indo para o 0 (posição inicial da varredura)
 //2 = indo do 0 ao 180
 int etapaVarredura = 0;
-int pinoPlacaSolar = A0;
+int pinoPlacaSolarEsquerda = A0;
+int pinoPlacaSolarDireita = A1;
 int tensaoMaximaMv = 5000;
 int maiorTensao = 0;
 int melhorAngulo = 90;
@@ -85,14 +86,14 @@ void atualizarServos() {
   }
 }
 
-void lerTensaoPlaca() {
+void lerTensaoPlacas() {
   if (millis() - instanteUltimaEnergia >= intervaloEntreEnergias) {
     instanteUltimaEnergia = millis();
-    somaEnergias = somaEnergias + analogRead(pinoPlacaSolar);
+    somaEnergias = somaEnergias + analogRead(pinoPlacaSolarEsquerda) + analogRead(pinoPlacaSolarDireita);
     energiasLidas = energiasLidas + 1;
 
     if (energiasLidas == numeroDeEnergias) {
-      int leituraMedia = somaEnergias / numeroDeEnergias;
+      int leituraMedia = somaEnergias / (2 * numeroDeEnergias);
       tensaoMedia = map(leituraMedia, 0, 1023, 0, tensaoMaximaMv);
       somaEnergias = 0;
       energiasLidas = 0;
@@ -131,13 +132,14 @@ void setup() {
   Serial1.setTimeout(50);
   servoEsquerdo.attach(pinoServoEsquerdo);
   servoDireito.attach(pinoServoDireito);
-  pinMode(pinoPlacaSolar, INPUT);
+  pinMode(pinoPlacaSolarEsquerda, INPUT);
+  pinMode(pinoPlacaSolarDireita, INPUT);
   pinMode(pinoLed, OUTPUT);
   moverParaAngulo(anguloAtual);
 }
 
 void loop() {
-  lerTensaoPlaca();
+  lerTensaoPlacas();
   lerComandoSerial1();
   atualizarServos();
   atualizarVarredura();

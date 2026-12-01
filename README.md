@@ -37,7 +37,7 @@ flowchart LR
     CE["ESP32<br/>encoder rotativo"]
   end
   subgraph SATELITE["Satélite"]
-    SM["Arduino Mega<br/>servomotores, painel solar, laser"]
+    SM["Arduino Mega<br/>servomotores, painéis solares, laser"]
     SE["ESP32<br/>MPU6050 e roda de reação"]
   end
   CM <-->|"Bluetooth (HC-05)"| SM
@@ -46,7 +46,7 @@ flowchart LR
   SM -.->|"luz do laser (Morse)"| CM
 ```
 
-- **Bluetooth (HC-05):** liga os dois Arduinos Mega. A estação envia o modo dos painéis, o ângulo escolhido e o estado do laser. O satélite responde com o ângulo dos painéis e a tensão medida.
+- **Bluetooth (HC-05):** liga os dois Arduinos Mega. A estação envia o modo dos painéis, o ângulo escolhido e o estado do laser. O satélite responde com o ângulo dos painéis e a tensão média das duas placas.
 - **ESP-NOW:** liga os dois ESP32. É o protocolo sem fio da Espressif, que dispensa roteador. Por ele passam o ângulo alvo e o ângulo medido do satélite.
 - **Serial2:** o ESP32 da estação repassa ao Mega da estação o ângulo alvo e o ângulo do satélite, para exibição na tela.
 - **Laser:** o laser do satélite aponta para um sensor de luz (LDR) na estação, que lê os pulsos e traduz a mensagem em Morse.
@@ -55,16 +55,16 @@ flowchart LR
 
 ### 3.1 Orientação dos painéis solares
 
-A tensão da placa solar é lida na entrada analógica A0. Cada valor usado é a média de 20 leituras, feitas a cada 1 ms, o que reduz o ruído. A média é convertida da escala do conversor (0 a 1023) para milivolts (0 a 5000 mV).
+Cada placa solar tem a sua entrada analógica: a placa esquerda é lida em A0 e a direita em A1. A cada 1 ms o satélite lê as duas placas, e a cada 20 leituras calcula a média das duas, o que reduz o ruído e resume a energia captada em um único valor. A média é convertida da escala do conversor (0 a 1023) para milivolts (0 a 5000 mV).
 
 Os dois servomotores giram em sentidos opostos, pois estão montados em lados opostos do corpo: o direito recebe 180° − ângulo. O movimento é feito em passos de 1° a cada 30 ms, temporizados com `millis()`, para que o deslocamento seja suave e o programa não fique bloqueado.
 
 O subsistema tem dois modos de operação, alternados por um botão da estação:
 
 - **Manual:** o ângulo dos painéis (0° a 180°) é definido pelo potenciômetro da estação.
-- **Automático:** o satélite faz uma varredura completa de 0° a 180°. Durante a varredura, registra a maior tensão medida e o ângulo correspondente, e ao final retorna a esse ângulo.
+- **Automático:** o satélite faz uma varredura completa de 0° a 180°. Durante a varredura, registra a maior tensão média das duas placas e o ângulo correspondente, e ao final retorna a esse ângulo.
 
-A cada 200 ms o satélite envia à estação o ângulo dos painéis e a tensão medida. A estação mostra a tensão atual, o gráfico da energia ao longo do tempo e a maior tensão já recebida.
+A cada 200 ms o satélite envia à estação o ângulo dos painéis e a tensão média das duas placas. A estação mostra a tensão atual, o gráfico da energia ao longo do tempo e a maior tensão já recebida.
 
 ### 3.2 Movimento do satélite por roda de reação
 
@@ -127,7 +127,7 @@ A tela mostra:
 | Origem → Destino | Meio | Formato da mensagem | Periodicidade |
 |---|---|---|---|
 | Mega da estação → Mega do satélite | Bluetooth, 9600 bps | `modo;laser;angulo` (ex.: `0;1;90`) | 50 ms |
-| Mega do satélite → Mega da estação | Bluetooth, 9600 bps | `angulo;tensao_mV` (ex.: `92;3150`) | 200 ms |
+| Mega do satélite → Mega da estação | Bluetooth, 9600 bps | `angulo;tensao_mV` (ex.: `92;3150`), com a tensão média das duas placas | 200 ms |
 | ESP32 da estação → ESP32 do satélite | ESP-NOW | ângulo alvo (inteiro, em graus) | ao pressionar o botão do encoder |
 | ESP32 do satélite → ESP32 da estação | ESP-NOW | ângulo medido (0 a 359) | 300 ms |
 | ESP32 da estação → Mega da estação | Serial2, 9600 bps | `alvo;atual` | a cada ângulo recebido e a cada mudança de alvo |
@@ -149,7 +149,9 @@ Os módulos HC-05 foram configurados previamente por comandos AT, a 38400 bps:
 |---|---|---|
 | Arduino Mega | Servomotor do painel esquerdo | 9 |
 | Arduino Mega | Servomotor do painel direito | 10 |
-| Arduino Mega | Placa solar | A0 |
+| Arduino Mega | Placa solar esquerda (+) | A0 |
+| Arduino Mega | Placa solar direita (+) | A1 |
+| Arduino Mega | Placas solares (−) | GND |
 | Arduino Mega | Laser | 13 |
 | Arduino Mega | HC-05 | TX1 (18) → RXD, RX1 (19) ← TXD |
 | ESP32 | ESC do motor brushless | GPIO 18 |
@@ -222,5 +224,5 @@ O arquivo-fonte do diagrama, em Fritzing, está em `diagramas/controle.fzz`.
 |---|---|
 | Lucas | Movimento do satélite: roda de reação, MPU6050 e encoder |
 | Gabriel | Código Morse: laser, sensor de luz e tradução; diagrama da estação |
-| Luca | Painéis solares: servomotores, leitura da placa solar e varredura automática |
+| Luca | Painéis solares: servomotores, leitura das placas solares e varredura automática |
 | Rafael | Estação de controle: tela, botões e potenciômetro |
