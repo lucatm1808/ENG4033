@@ -173,13 +173,16 @@ Os módulos HC-05 foram configurados previamente por comandos AT, a 38400 bps:
 
 ### 6.1 Estação de controle
 
-![Diagrama esquemático da estação de controle](diagramas/controle.png)
+<p align="center">
+  <img src="diagramas/controle.png" alt="Diagrama esquemático da estação de controle">
+</p>
+<p align="center"><em>Figura 2 – Diagrama esquemático da estação de controle.</em></p>
 
 O arquivo-fonte do diagrama, em Fritzing, está em `diagramas/controle.fzz`.
 
 ### 6.2 Satélite
 
-*Espaço reservado para o diagrama esquemático do satélite (`diagramas/satelite.png`).*
+*Espaço reservado para o diagrama esquemático do satélite (`diagramas/satelite.png`), com a legenda: Figura 3 – Diagrama esquemático do satélite.*
 
 ## 7. Organização do repositório
 
